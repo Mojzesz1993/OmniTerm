@@ -1,0 +1,53 @@
+{
+  "name": "omniterm",
+  "version": "1.0.0",
+  "description": "OmniTerm — Cross-platform terminal emulator, unified shell layer, SSH/SFTP client, and encrypted credential vault.",
+  "main": "dist-electron/main/index.js",
+  "homepage": "https://omniterm.dev",
+  "author": "OmniTerm <dev@omniterm.dev>",
+  "license": "MIT",
+  "scripts": {
+    "dev": "concurrently -k \"vite\" \"tsc -p tsconfig.node.json --watch\" \"wait-on http://localhost:5173 dist-electron/main/index.js && electron .\"",
+    "build:renderer": "vite build",
+    "build:main": "tsc -p tsconfig.node.json",
+    "build": "npm run build:renderer && npm run build:main",
+    "start": "npm run build && electron .",
+    "test": "vitest run",
+    "icons": "node scripts/generate-icons.mjs",
+    "pack": "node scripts/build-all.mjs --target=current --dir",
+    "release": "node scripts/build-all.mjs --target=current",
+    "dist:all": "node scripts/build-all.mjs --target=all",
+    "dist:win": "node scripts/build-all.mjs --target=win",
+    "dist:mac": "node scripts/build-all.mjs --target=mac",
+    "dist:linux": "node scripts/build-all.mjs --target=linux"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-search": "^0.15.0",
+    "@xterm/addon-web-links": "^0.11.0",
+    "@xterm/addon-webgl": "^0.18.0",
+    "@xterm/xterm": "^5.5.0",
+    "lucide-react": "^0.475.0",
+    "node-pty": "^1.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "ssh2": "^1.16.0",
+    "uuid": "^11.1.0",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.4",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@types/ssh2": "^1.15.2",
+    "@types/uuid": "^10.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "electron": "^34.2.0",
+    "electron-builder": "^25.1.8",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.1",
+    "vitest": "^3.0.7",
+    "wait-on": "^8.0.2"
+  }
+}

@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build & Release outputs
+dist/
+dist-electron/
+release/
+build/icon.png
+build/icon.ico
+
+# Local user data, vaults, and logs
+*.vault
+*.log
+*.bin
+.env
+.env.*
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
