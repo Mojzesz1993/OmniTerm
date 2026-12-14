@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, shell } from 'electron';
 import { IPC } from '../shared/ipc';
 import type {
   AiConfigUpdate,
@@ -44,12 +44,29 @@ function sendToRenderer(channel: string, payload: unknown): void {
   }
 }
 
+function resolveWindowIcon(): Electron.NativeImage | undefined {
+  const candidates = [
+    path.join(__dirname, '../../build/icon.png'),
+    path.join(__dirname, '../../build/icon.ico'),
+    path.join(process.resourcesPath || '', 'build/icon.png'),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      const img = nativeImage.createFromPath(p);
+      if (!img.isEmpty()) return img;
+    }
+  }
+  return undefined;
+}
+
 function createWindow(): void {
+  const appIcon = resolveWindowIcon();
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 880,
     minWidth: 920,
     minHeight: 580,
+    icon: appIcon,
     frame: false,
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
     backgroundColor: '#13151f',

@@ -1,6 +1,6 @@
 {
   "name": "omniterm",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "OmniTerm — Cross-platform terminal emulator, unified shell layer, SSH/SFTP client, and encrypted credential vault.",
   "main": "dist-electron/main/index.js",
   "homepage": "https://omniterm.dev",
