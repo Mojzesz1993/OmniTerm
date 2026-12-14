@@ -31,11 +31,26 @@ const dirOnly = args.includes('--dir');
 const npmBin = isWin ? 'npm.cmd' : 'npm';
 const npxBin = isWin ? 'npx.cmd' : 'npx';
 
+let cachedSupportsSystemCa = null;
+
+function supportsSystemCaOption() {
+  if (cachedSupportsSystemCa !== null) return cachedSupportsSystemCa;
+  if (process.env.CI === 'true') {
+    cachedSupportsSystemCa = false;
+    return false;
+  }
+  const probe = spawnSync(process.execPath, ['-e', 'process.exit(0)'], {
+    env: { ...process.env, NODE_OPTIONS: '--use-system-ca' },
+    stdio: 'ignore',
+  });
+  cachedSupportsSystemCa = probe.status === 0;
+  return cachedSupportsSystemCa;
+}
+
 function buildEnv() {
   const env = { ...process.env };
-  // Use OS system CA store on Node 24+ so corporate SSL proxies don't block electron-builder downloads
-  const nodeMajor = parseInt(process.versions.node.split('.')[0], 10);
-  if (nodeMajor >= 22) {
+  // Use OS system CA store locally when supported so corporate SSL proxies don't block downloads
+  if (supportsSystemCaOption()) {
     const existing = env.NODE_OPTIONS || '';
     if (!existing.includes('--use-system-ca')) {
       env.NODE_OPTIONS = `${existing} --use-system-ca`.trim();
@@ -154,6 +169,8 @@ for (const target of targets) {
   runStep(`Packaging OmniTerm for ${target.toUpperCase()}`, npxBin, [
     'electron-builder',
     flag,
+    '--publish',
+    'never',
     '--config',
     'electron-builder.yml',
   ]);
