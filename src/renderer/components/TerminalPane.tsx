@@ -207,7 +207,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({
       if (data === '\r' || data === '\n') {
         const cmd = lineBufferRef.current.trim();
         if (cmd.length > 0 && !cmd.startsWith(' ')) {
-          addHistoryEntry(cmd, leaf.title, leaf.kind);
+          addHistoryEntry(cmd, leaf.title, leaf.kind === 'ssh' ? 'ssh' : 'local');
         }
         lineBufferRef.current = '';
       } else if (data === '\u007f' || data === '\b') {

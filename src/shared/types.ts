@@ -49,6 +49,39 @@ export interface SshConnection {
   updatedAt: string;
 }
 
+export interface RdpConnection {
+  id: string;
+  name: string;
+  group: string;
+  tags: string[];
+  color: string;
+  host: string;
+  port: number;
+  username: string;
+  password?: string;
+  domain?: string;
+  width?: number;
+  height?: number;
+  enableCredssp?: boolean;
+  jumpHostId?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RdpLaunchTicket {
+  proxyAddress: string;
+  authToken: string;
+  destination: string;
+  username: string;
+  password: string;
+  domain: string;
+  width: number;
+  height: number;
+  enableCredssp: boolean;
+  title: string;
+}
+
 export type SecretCategory = 'password' | 'database' | 'api_token' | 'ssh_key' | 'note';
 
 export interface SecretCustomField {
@@ -104,6 +137,7 @@ export interface TrustedHostKey {
 export interface VaultPayload {
   version: number;
   sshConnections: SshConnection[];
+  rdpConnections: RdpConnection[];
   secrets: SecretItem[];
   tunnels: SshTunnel[];
   trustedHostKeys: TrustedHostKey[];
@@ -193,7 +227,7 @@ export interface AppSettings {
   aliases: AliasItem[];
 }
 
-export type SessionKind = 'local' | 'ssh';
+export type SessionKind = 'local' | 'ssh' | 'rdp';
 
 export interface CreateLocalSessionRequest {
   profileId?: string;
@@ -264,6 +298,7 @@ export interface PaneLeaf {
   color: string;
   profileId?: string;
   sshConnectionId?: string;
+  rdpConnectionId?: string;
   status: 'connecting' | 'connected' | 'closed' | 'error';
   statusMessage?: string;
   loggingPath?: string;

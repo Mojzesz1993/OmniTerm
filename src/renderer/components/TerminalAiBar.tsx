@@ -91,7 +91,7 @@ export const TerminalAiBar: React.FC<TerminalAiBarProps> = ({
       execute ? `${result.command}\r` : result.command
     );
     if (execute) {
-      addHistoryEntry(result.command, leaf.title, leaf.kind, 'ai');
+      addHistoryEntry(result.command, leaf.title, leaf.kind === 'ssh' ? 'ssh' : 'local', 'ai');
       setResult(null);
       setPrompt('');
       onFocusTerminal();

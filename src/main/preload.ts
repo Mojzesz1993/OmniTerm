@@ -9,6 +9,7 @@ import type {
   CreateSshSessionRequest,
   HistoryEntry,
   HostKeyPromptEvent,
+  RdpConnection,
   SecretItem,
   SessionOutputEvent,
   SessionStatusEvent,
@@ -68,6 +69,9 @@ const api: OmniTermAPI = {
     saveSsh: (conn: Omit<SshConnection, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) =>
       ipcRenderer.invoke(IPC.VAULT_SAVE_SSH, conn),
     deleteSsh: (id: string) => ipcRenderer.invoke(IPC.VAULT_DELETE_SSH, id),
+    saveRdp: (conn: Omit<RdpConnection, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) =>
+      ipcRenderer.invoke(IPC.VAULT_SAVE_RDP, conn),
+    deleteRdp: (id: string) => ipcRenderer.invoke(IPC.VAULT_DELETE_RDP, id),
     saveSecret: (item: Omit<SecretItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) =>
       ipcRenderer.invoke(IPC.VAULT_SAVE_SECRET, item),
     deleteSecret: (id: string) => ipcRenderer.invoke(IPC.VAULT_DELETE_SECRET, id),
@@ -131,6 +135,11 @@ const api: OmniTermAPI = {
     listStatus: () => ipcRenderer.invoke(IPC.TUNNEL_LIST_STATUS),
     onStatus: (cb: (status: TunnelRuntimeStatus) => void) =>
       subscribe(IPC.TUNNEL_STATUS_EVENT, cb),
+  },
+  rdp: {
+    createTicket: (connectionId: string) =>
+      ipcRenderer.invoke(IPC.RDP_CREATE_TICKET, connectionId),
+    getWasmBytes: () => ipcRenderer.invoke(IPC.RDP_GET_WASM_BYTES),
   },
   settings: {
     get: () => ipcRenderer.invoke(IPC.SETTINGS_GET),

@@ -9,6 +9,7 @@ import type {
   CreateLocalSessionRequest,
   CreateSshSessionRequest,
   HistoryEntry,
+  RdpConnection,
   SecretItem,
   SshConnection,
   SshTunnel,
@@ -21,6 +22,7 @@ import { SshManager } from './terminal/sshManager';
 import { SftpManager } from './sftp/sftpManager';
 import { LocalFsManager } from './files/localFsManager';
 import { TunnelManager } from './tunnels/tunnelManager';
+import { RdpProxyManager } from './rdp/rdpProxyManager';
 import { AiManager } from './ai/aiManager';
 import { AppLogger } from './logging/appLogger';
 
@@ -32,6 +34,7 @@ let sshManager: SshManager;
 let sftpManager: SftpManager;
 let localFsManager: LocalFsManager;
 let tunnelManager: TunnelManager;
+let rdpProxyManager: RdpProxyManager;
 let aiManager: AiManager;
 let appLogger: AppLogger;
 
@@ -236,6 +239,17 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle(IPC.VAULT_DELETE_SSH, (_e, id: string) => {
     return vaultManager.deleteSshConnection(id);
+  });
+
+  ipcMain.handle(
+    IPC.VAULT_SAVE_RDP,
+    (_e, conn: Omit<RdpConnection, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) => {
+      return vaultManager.saveRdpConnection(conn);
+    }
+  );
+
+  ipcMain.handle(IPC.VAULT_DELETE_RDP, (_e, id: string) => {
+    return vaultManager.deleteRdpConnection(id);
   });
 
   ipcMain.handle(
@@ -460,6 +474,12 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IPC.TUNNEL_STOP, (_e, tunnelId: string) => tunnelManager.stop(tunnelId));
   ipcMain.handle(IPC.TUNNEL_LIST_STATUS, () => tunnelManager.listStatuses());
 
+  // Embedded RDP
+  ipcMain.handle(IPC.RDP_CREATE_TICKET, (_e, connectionId: string) =>
+    rdpProxyManager.createSessionTicket(connectionId)
+  );
+  ipcMain.handle(IPC.RDP_GET_WASM_BYTES, () => rdpProxyManager.getWasmBytes());
+
   // Settings & History
   ipcMain.handle(IPC.SETTINGS_GET, () => settingsStore.getSettings());
   ipcMain.handle(IPC.SETTINGS_UPDATE, (_e, patch: Partial<AppSettings>) => {
@@ -617,6 +637,7 @@ app.whenReady().then(() => {
   tunnelManager = new TunnelManager(vaultManager, sshManager, (status) =>
     sendToRenderer(IPC.TUNNEL_STATUS_EVENT, status)
   );
+  rdpProxyManager = new RdpProxyManager(vaultManager, sshManager, appLogger);
 
   registerIpcHandlers();
   createWindow();
@@ -629,6 +650,7 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', () => {
+  rdpProxyManager?.shutdown();
   tunnelManager?.stopAll();
   ptyManager?.killAll();
   sshManager?.killAll();

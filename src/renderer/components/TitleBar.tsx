@@ -4,6 +4,7 @@ import {
   Command,
   Columns2,
   Minus,
+  Monitor,
   Plus,
   Radio,
   Rows2,
@@ -29,6 +30,7 @@ export const TitleBar: React.FC = () => {
     setTabColor,
     openLocalTab,
     openSshTab,
+    openRdpTab,
     splitActivePane,
     toggleBroadcast,
     setCommandPaletteOpen,
@@ -234,6 +236,27 @@ export const TitleBar: React.FC = () => {
                 >
                   <span className="tab-color-dot" style={{ background: conn.color }} />
                   <Server size={13} />
+                  <span>{conn.name}</span>
+                </button>
+              ))}
+            </>
+          )}
+          {vaultData && vaultData.rdpConnections.length > 0 && (
+            <>
+              <div className="section-label" style={{ padding: '6px 8px 3px' }}>
+                RDP
+              </div>
+              {vaultData.rdpConnections.slice(0, 6).map((conn) => (
+                <button
+                  key={conn.id}
+                  className="dropdown-item"
+                  onClick={() => {
+                    setNewMenuPos(null);
+                    openRdpTab(conn);
+                  }}
+                >
+                  <span className="tab-color-dot" style={{ background: conn.color }} />
+                  <Monitor size={13} />
                   <span>{conn.name}</span>
                 </button>
               ))}

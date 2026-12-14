@@ -14,6 +14,7 @@ import {
   type EncryptedVaultEnvelope,
 } from '../crypto/vaultCrypto';
 import type {
+  RdpConnection,
   SecretItem,
   SshConnection,
   SshTunnel,
@@ -269,6 +270,11 @@ export class VaultManager {
     return payload.sshConnections.find((c) => c.id === id);
   }
 
+  getRdpConnection(id: string): RdpConnection | undefined {
+    const { payload } = this.ensureUnlocked();
+    return payload.rdpConnections.find((c) => c.id === id);
+  }
+
   getTunnel(id: string): SshTunnel | undefined {
     const { payload } = this.ensureUnlocked();
     return payload.tunnels.find((t) => t.id === id);
@@ -329,6 +335,41 @@ export class VaultManager {
     const { payload } = this.ensureUnlocked();
     payload.sshConnections = payload.sshConnections.filter((c) => c.id !== id);
     payload.tunnels = payload.tunnels.filter((t) => t.sshConnectionId !== id);
+    this.persistUnlocked();
+    return this.getData();
+  }
+
+  saveRdpConnection(
+    input: Omit<RdpConnection, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+  ): VaultPayload {
+    const { payload } = this.ensureUnlocked();
+    const now = new Date().toISOString();
+    const idx = input.id
+      ? payload.rdpConnections.findIndex((c) => c.id === input.id)
+      : -1;
+
+    if (idx >= 0) {
+      payload.rdpConnections[idx] = {
+        ...payload.rdpConnections[idx],
+        ...input,
+        id: payload.rdpConnections[idx].id,
+        updatedAt: now,
+      };
+    } else {
+      payload.rdpConnections.push({
+        ...input,
+        id: input.id || uuidv4(),
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    this.persistUnlocked();
+    return this.getData();
+  }
+
+  deleteRdpConnection(id: string): VaultPayload {
+    const { payload } = this.ensureUnlocked();
+    payload.rdpConnections = payload.rdpConnections.filter((c) => c.id !== id);
     this.persistUnlocked();
     return this.getData();
   }
@@ -463,6 +504,10 @@ export class VaultManager {
     current.sshConnections = mergeById(
       current.sshConnections,
       decrypted.payload.sshConnections
+    );
+    current.rdpConnections = mergeById(
+      current.rdpConnections,
+      decrypted.payload.rdpConnections
     );
     current.secrets = mergeById(current.secrets, decrypted.payload.secrets);
     current.tunnels = mergeById(current.tunnels, decrypted.payload.tunnels);

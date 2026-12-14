@@ -9,6 +9,7 @@ import type {
   HistorySource,
   HostKeyPromptEvent,
   PaneLeaf,
+  RdpConnection,
   SecretItem,
   ShellProfile,
   SnippetItem,
@@ -31,7 +32,7 @@ import {
   updateSplitRatio,
 } from './splitTree';
 
-export type SidebarView = 'ssh' | 'files' | 'ai' | 'secrets' | 'snippets' | 'tunnels' | 'history' | 'settings';
+export type SidebarView = 'ssh' | 'rdp' | 'files' | 'ai' | 'secrets' | 'snippets' | 'tunnels' | 'history' | 'settings';
 
 export interface ToastItem {
   id: string;
@@ -63,6 +64,7 @@ interface AppState {
 
   hostKeyPrompt: HostKeyPromptEvent | null;
   editingSsh: SshConnection | 'new' | null;
+  editingRdp: RdpConnection | 'new' | null;
   editingSecret: SecretItem | 'new' | null;
   editingSnippet: SnippetItem | 'new' | null;
   runningSnippet: SnippetItem | null;
@@ -87,8 +89,10 @@ interface AppState {
 
   openLocalTab: (profile?: ShellProfile) => Promise<void>;
   openSshTab: (conn: SshConnection) => Promise<void>;
+  openRdpTab: (conn: RdpConnection) => void;
   splitActivePane: (direction: SplitDirection, profile?: ShellProfile) => Promise<void>;
   splitActivePaneWithSsh: (direction: SplitDirection, conn: SshConnection) => Promise<void>;
+  splitActivePaneWithRdp: (direction: SplitDirection, conn: RdpConnection) => void;
   closePane: (tabId: string, paneId: string) => Promise<void>;
   closeTab: (tabId: string) => Promise<void>;
   setActiveTab: (tabId: string) => void;
@@ -124,6 +128,7 @@ interface AppState {
 
   setHostKeyPrompt: (prompt: HostKeyPromptEvent | null) => void;
   setEditingSsh: (val: SshConnection | 'new' | null) => void;
+  setEditingRdp: (val: RdpConnection | 'new' | null) => void;
   setEditingSecret: (val: SecretItem | 'new' | null) => void;
   setEditingSnippet: (val: SnippetItem | 'new' | null) => void;
   setRunningSnippet: (val: SnippetItem | null) => void;
@@ -160,6 +165,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   hostKeyPrompt: null,
   editingSsh: null,
+  editingRdp: null,
   editingSecret: null,
   editingSnippet: null,
   runningSnippet: null,
@@ -366,6 +372,38 @@ export const useAppStore = create<AppState>((set, get) => ({
     }));
   },
 
+  openRdpTab: (conn) => {
+    const paneId = uuidv4();
+    const tabId = uuidv4();
+    const sessionId = `rdp-${uuidv4()}`;
+    const color = conn.color || '#7dcfff';
+
+    const leaf: PaneLeaf = {
+      type: 'leaf',
+      paneId,
+      sessionId,
+      kind: 'rdp',
+      title: conn.name || `${conn.username}@${conn.host}`,
+      color,
+      rdpConnectionId: conn.id,
+      status: 'connecting',
+    };
+
+    const tab: TerminalTab = {
+      id: tabId,
+      title: leaf.title,
+      color,
+      root: leaf,
+      activePaneId: paneId,
+      broadcastMode: false,
+    };
+
+    set((s) => ({
+      tabs: [...s.tabs, tab],
+      activeTabId: tabId,
+    }));
+  },
+
   splitActivePane: async (direction, profile) => {
     const { tabs, activeTabId, shells, settings } = get();
     const tab = tabs.find((t) => t.id === activeTabId);
@@ -454,11 +492,44 @@ export const useAppStore = create<AppState>((set, get) => ({
     }));
   },
 
+  splitActivePaneWithRdp: (direction, conn) => {
+    const { tabs, activeTabId } = get();
+    const tab = tabs.find((t) => t.id === activeTabId);
+    if (!tab) {
+      get().openRdpTab(conn);
+      return;
+    }
+
+    const newPaneId = uuidv4();
+    const newLeaf: PaneLeaf = {
+      type: 'leaf',
+      paneId: newPaneId,
+      sessionId: `rdp-${uuidv4()}`,
+      kind: 'rdp',
+      title: conn.name || `${conn.username}@${conn.host}`,
+      color: conn.color || '#7dcfff',
+      rdpConnectionId: conn.id,
+      status: 'connecting',
+    };
+
+    set((s) => ({
+      tabs: s.tabs.map((t) =>
+        t.id === tab.id
+          ? {
+              ...t,
+              root: splitLeaf(t.root, t.activePaneId, direction, newLeaf, uuidv4()),
+              activePaneId: newPaneId,
+            }
+          : t
+      ),
+    }));
+  },
+
   closePane: async (tabId, paneId) => {
     const tab = get().tabs.find((t) => t.id === tabId);
     if (!tab) return;
     const leaf = findLeaf(tab.root, paneId);
-    if (leaf) {
+    if (leaf && leaf.kind !== 'rdp') {
       await window.omniterm.terminal.kill(leaf.sessionId);
     }
 
@@ -484,7 +555,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!tab) return;
 
     const leaves = collectLeaves(tab.root);
-    await Promise.all(leaves.map((l) => window.omniterm.terminal.kill(l.sessionId)));
+    await Promise.all(
+      leaves
+        .filter((l) => l.kind !== 'rdp')
+        .map((l) => window.omniterm.terminal.kill(l.sessionId))
+    );
 
     set((s) => {
       const idx = s.tabs.findIndex((t) => t.id === tabId);
@@ -614,17 +689,27 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     const payload = execute ? `${command}\r` : command;
     if (tab.broadcastMode) {
-      const leaves = collectLeaves(tab.root);
+      const leaves = collectLeaves(tab.root).filter((l) => l.kind !== 'rdp');
       leaves.forEach((l) => window.omniterm.terminal.write(l.sessionId, payload));
       if (execute && leaves[0]) {
-        get().addHistoryEntry(command, `${tab.title} (Broadcast)`, leaves[0].kind, source);
+        get().addHistoryEntry(
+          command,
+          `${tab.title} (Broadcast)`,
+          leaves[0].kind === 'ssh' ? 'ssh' : 'local',
+          source
+        );
       }
     } else {
       const leaf = findLeaf(tab.root, tab.activePaneId);
-      if (leaf) {
+      if (leaf && leaf.kind !== 'rdp') {
         window.omniterm.terminal.write(leaf.sessionId, payload);
         if (execute) {
-          get().addHistoryEntry(command, leaf.title, leaf.kind, source);
+          get().addHistoryEntry(
+            command,
+            leaf.title,
+            leaf.kind === 'ssh' ? 'ssh' : 'local',
+            source
+          );
         }
       }
     }
@@ -667,6 +752,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setHostKeyPrompt: (prompt) => set({ hostKeyPrompt: prompt }),
   setEditingSsh: (val) => set({ editingSsh: val }),
+  setEditingRdp: (val) => set({ editingRdp: val }),
   setEditingSecret: (val) => set({ editingSecret: val }),
   setEditingSnippet: (val) => set({ editingSnippet: val }),
   setRunningSnippet: (val) => set({ runningSnippet: val }),

@@ -11,6 +11,10 @@ export default defineConfig({
       '@renderer': path.resolve(__dirname, 'src/renderer'),
     },
   },
+  optimizeDeps: {
+    exclude: ['ironrdp-wasm'],
+  },
+  assetsInclude: ['**/*.wasm'],
   build: {
     outDir: 'dist',
     emptyOutDir: true,

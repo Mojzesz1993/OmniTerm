@@ -32,6 +32,7 @@ export function createEmptyVaultPayload(): VaultPayload {
   return {
     version: 1,
     sshConnections: [],
+    rdpConnections: [],
     secrets: [],
     tunnels: [],
     trustedHostKeys: [],
@@ -188,6 +189,7 @@ export function decryptVaultWithKey(
     return {
       version: parsed.version ?? 1,
       sshConnections: Array.isArray(parsed.sshConnections) ? parsed.sshConnections : [],
+      rdpConnections: Array.isArray(parsed.rdpConnections) ? parsed.rdpConnections : [],
       secrets: Array.isArray(parsed.secrets) ? parsed.secrets : [],
       tunnels: Array.isArray(parsed.tunnels) ? parsed.tunnels : [],
       trustedHostKeys: Array.isArray(parsed.trustedHostKeys) ? parsed.trustedHostKeys : [],

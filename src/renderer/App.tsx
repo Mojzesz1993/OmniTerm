@@ -7,6 +7,7 @@ import { TitleBar } from './components/TitleBar';
 import { Sidebar } from './components/Sidebar';
 import { SplitContainer } from './components/SplitContainer';
 import { SshModal } from './components/SshModal';
+import { RdpModal } from './components/RdpModal';
 import { SecretModal } from './components/SecretModal';
 import { SnippetEditorModal, SnippetRunnerModal } from './components/SnippetModals';
 import { TunnelModal } from './components/TunnelModal';
@@ -21,6 +22,7 @@ export const App: React.FC = () => {
     tabs,
     activeTabId,
     editingSsh,
+    editingRdp,
     editingSecret,
     editingSnippet,
     runningSnippet,
@@ -233,6 +235,9 @@ export const App: React.FC = () => {
       {/* Modals & Overlays */}
       {editingSsh && (
         <SshModal key={editingSsh === 'new' ? 'new' : editingSsh.id} />
+      )}
+      {editingRdp && (
+        <RdpModal key={editingRdp === 'new' ? 'new' : editingRdp.id} />
       )}
       {editingSecret && (
         <SecretModal key={editingSecret === 'new' ? 'new' : editingSecret.id} />

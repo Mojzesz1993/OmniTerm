@@ -12,6 +12,7 @@ import {
   History,
   KeyRound,
   Lock,
+  Monitor,
   Play,
   Plus,
   Search,
@@ -25,7 +26,7 @@ import {
 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { getTranslations } from '../../shared/i18n';
-import type { AliasItem, SshConnection } from '../../shared/types';
+import type { AliasItem, RdpConnection, SshConnection } from '../../shared/types';
 import { useAppStore, type SidebarView } from '../store/useAppStore';
 import { findLeaf } from '../store/splitTree';
 import { VaultLockPanel } from './VaultLockPanel';
@@ -50,10 +51,13 @@ export const Sidebar: React.FC = () => {
     activeTabId,
     openLocalTab,
     openSshTab,
+    openRdpTab,
     splitActivePaneWithSsh,
+    splitActivePaneWithRdp,
     lockVault,
     setVaultData,
     setEditingSsh,
+    setEditingRdp,
     setEditingSecret,
     setEditingSnippet,
     setRunningSnippet,
@@ -68,6 +72,7 @@ export const Sidebar: React.FC = () => {
   const t = getTranslations(settings?.locale ?? 'pl');
 
   const [sshFilter, setSshFilter] = useState('');
+  const [rdpFilter, setRdpFilter] = useState('');
   const [secretFilter, setSecretFilter] = useState('');
   const [revealedSecrets, setRevealedSecrets] = useState<Record<string, boolean>>({});
   const [snippetSubTab, setSnippetSubTab] = useState<'snippets' | 'aliases'>('snippets');
@@ -119,6 +124,7 @@ export const Sidebar: React.FC = () => {
 
   const navItems: Array<{ id: SidebarView; icon: React.ReactNode; label: string }> = [
     { id: 'ssh', icon: <Server size={18} />, label: t.sidebar.ssh },
+    { id: 'rdp', icon: <Monitor size={18} />, label: t.sidebar.rdp },
     { id: 'files', icon: <FolderOpen size={18} />, label: t.sidebar.files },
     { id: 'ai', icon: <Sparkles size={18} />, label: t.sidebar.ai },
     { id: 'secrets', icon: <KeyRound size={18} />, label: t.sidebar.secrets },
@@ -150,6 +156,29 @@ export const Sidebar: React.FC = () => {
     });
     return Array.from(groups.entries());
   }, [vaultData, sshFilter]);
+
+  const groupedRdp = useMemo(() => {
+    const list = vaultData?.rdpConnections ?? [];
+    const q = rdpFilter.trim().toLowerCase();
+    const filtered = q
+      ? list.filter(
+          (c) =>
+            c.name.toLowerCase().includes(q) ||
+            c.host.toLowerCase().includes(q) ||
+            c.username.toLowerCase().includes(q) ||
+            c.group.toLowerCase().includes(q) ||
+            c.tags.some((tg) => tg.toLowerCase().includes(q))
+        )
+      : list;
+
+    const groups = new Map<string, RdpConnection[]>();
+    filtered.forEach((c) => {
+      const g = c.group || 'Windows Servers';
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g)!.push(c);
+    });
+    return Array.from(groups.entries());
+  }, [vaultData, rdpFilter]);
 
   const filteredSecrets = useMemo(() => {
     const list = vaultData?.secrets ?? [];
@@ -190,6 +219,12 @@ export const Sidebar: React.FC = () => {
   const handleDeleteSsh = async (conn: SshConnection) => {
     if (!window.confirm(`Usunąć połączenie "${conn.name}"?`)) return;
     const payload = await window.omniterm.vault.deleteSsh(conn.id);
+    setVaultData(payload);
+  };
+
+  const handleDeleteRdp = async (conn: RdpConnection) => {
+    if (!window.confirm(`Usunąć serwer RDP "${conn.name}"?`)) return;
+    const payload = await window.omniterm.vault.deleteRdp(conn.id);
     setVaultData(payload);
   };
 
@@ -282,6 +317,7 @@ export const Sidebar: React.FC = () => {
           <div className="sidebar-header">
             <div className="sidebar-title">
               {sidebarView === 'ssh' && t.ssh.title}
+              {sidebarView === 'rdp' && t.rdp.title}
               {sidebarView === 'files' && t.sidebar.files}
               {sidebarView === 'ai' && t.ai.title}
               {sidebarView === 'secrets' && t.secrets.title}
@@ -307,6 +343,15 @@ export const Sidebar: React.FC = () => {
                   <Plus size={13} />
                 </button>
               </div>
+            )}
+
+            {sidebarView === 'rdp' && vaultUnlocked && (
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => setEditingRdp('new')}
+              >
+                <Plus size={13} />
+              </button>
             )}
 
             {sidebarView === 'secrets' && vaultUnlocked && (
@@ -448,6 +493,101 @@ export const Sidebar: React.FC = () => {
                                     style={{ height: 24, minWidth: 24, padding: 0 }}
                                     title={t.ssh.delete}
                                     onClick={() => handleDeleteSsh(conn)}
+                                  >
+                                    <Trash2 size={12} />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ))
+                    )}
+                  </>
+                )}
+              </>
+            )}
+
+            {/* RDP REMOTE DESKTOP CONNECTIONS */}
+            {sidebarView === 'rdp' && (
+              <>
+                {!vaultUnlocked ? (
+                  <VaultLockPanel />
+                ) : (
+                  <>
+                    <div className="search-box">
+                      <Search size={13} className="text-muted" />
+                      <input
+                        value={rdpFilter}
+                        placeholder={t.rdp.searchPlaceholder}
+                        onChange={(e) => setRdpFilter(e.target.value)}
+                      />
+                    </div>
+
+                    {groupedRdp.length === 0 ? (
+                      <div className="empty-state">{t.rdp.empty}</div>
+                    ) : (
+                      groupedRdp.map(([groupName, items]) => (
+                        <div
+                          key={groupName}
+                          style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+                        >
+                          <div className="section-label">{groupName}</div>
+                          {items.map((conn) => (
+                            <div
+                              key={conn.id}
+                              className="card"
+                              style={{ borderLeft: `3px solid ${conn.color}` }}
+                            >
+                              <div className="card-row">
+                                <strong style={{ fontSize: 13 }}>{conn.name}</strong>
+                                <span className="badge accent">RDP</span>
+                              </div>
+                              <div className="mono text-secondary" style={{ fontSize: 11.5 }}>
+                                {conn.domain ? `${conn.domain}\\` : ''}
+                                {conn.username}@{conn.host}:{conn.port}
+                              </div>
+                              {conn.tags.length > 0 && (
+                                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                                  {conn.tags.map((tg) => (
+                                    <span key={tg} className="badge">
+                                      #{tg}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              <div className="card-row" style={{ marginTop: 2 }}>
+                                <div style={{ display: 'flex', gap: 4 }}>
+                                  <button
+                                    className="btn btn-primary btn-sm"
+                                    onClick={() => openRdpTab(conn)}
+                                  >
+                                    <Monitor size={11} /> {t.rdp.connect}
+                                  </button>
+                                  <button
+                                    className="btn btn-sm"
+                                    title={t.splitHorizontal}
+                                    onClick={() =>
+                                      splitActivePaneWithRdp('horizontal', conn)
+                                    }
+                                  >
+                                    <Columns2 size={11} />
+                                  </button>
+                                </div>
+                                <div style={{ display: 'flex', gap: 2 }}>
+                                  <button
+                                    className="icon-btn"
+                                    style={{ height: 24, minWidth: 24, padding: 0 }}
+                                    title={t.ssh.edit}
+                                    onClick={() => setEditingRdp(conn)}
+                                  >
+                                    <Edit3 size={12} />
+                                  </button>
+                                  <button
+                                    className="icon-btn"
+                                    style={{ height: 24, minWidth: 24, padding: 0 }}
+                                    title={t.ssh.delete}
+                                    onClick={() => handleDeleteRdp(conn)}
                                   >
                                     <Trash2 size={12} />
                                   </button>

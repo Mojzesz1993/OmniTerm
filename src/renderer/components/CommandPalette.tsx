@@ -4,6 +4,7 @@ import {
   Columns2,
   FolderOpen,
   Lock,
+  Monitor,
   Palette,
   Radio,
   Rows2,
@@ -37,6 +38,7 @@ export const CommandPalette: React.FC = () => {
     activeTabId,
     openLocalTab,
     openSshTab,
+    openRdpTab,
     splitActivePane,
     toggleBroadcast,
     setSidebarView,
@@ -74,6 +76,17 @@ export const CommandPalette: React.FC = () => {
         category: 'SSH',
         icon: <Server size={14} />,
         run: () => openSshTab(conn),
+      });
+    });
+
+    (vaultData?.rdpConnections ?? []).forEach((conn) => {
+      list.push({
+        id: `rdp-${conn.id}`,
+        label: `RDP: ${conn.name}`,
+        sublabel: `${conn.username}@${conn.host}:${conn.port}`,
+        category: 'RDP',
+        icon: <Monitor size={14} />,
+        run: () => openRdpTab(conn),
       });
     });
 
@@ -176,6 +189,7 @@ export const CommandPalette: React.FC = () => {
     t,
     openLocalTab,
     openSshTab,
+    openRdpTab,
     splitActivePane,
     toggleBroadcast,
     setSidebarView,

@@ -10,6 +10,8 @@ import type {
   HistoryEntry,
   HostKeyPromptEvent,
   LocalDirListing,
+  RdpConnection,
+  RdpLaunchTicket,
   SecretItem,
   SessionOutputEvent,
   SessionStatusEvent,
@@ -52,6 +54,8 @@ export const IPC = {
   VAULT_GET_DATA: 'vault:getData',
   VAULT_SAVE_SSH: 'vault:saveSsh',
   VAULT_DELETE_SSH: 'vault:deleteSsh',
+  VAULT_SAVE_RDP: 'vault:saveRdp',
+  VAULT_DELETE_RDP: 'vault:deleteRdp',
   VAULT_SAVE_SECRET: 'vault:saveSecret',
   VAULT_DELETE_SECRET: 'vault:deleteSecret',
   VAULT_SAVE_TUNNEL: 'vault:saveTunnel',
@@ -95,6 +99,10 @@ export const IPC = {
   TUNNEL_STOP: 'tunnel:stop',
   TUNNEL_LIST_STATUS: 'tunnel:listStatus',
   TUNNEL_STATUS_EVENT: 'tunnel:statusEvent',
+
+  // Embedded RDP
+  RDP_CREATE_TICKET: 'rdp:createTicket',
+  RDP_GET_WASM_BYTES: 'rdp:getWasmBytes',
 
   // Settings & History
   SETTINGS_GET: 'settings:get',
@@ -153,6 +161,8 @@ export interface OmniTermAPI {
     getData: () => Promise<VaultPayload>;
     saveSsh: (conn: Omit<SshConnection, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) => Promise<VaultPayload>;
     deleteSsh: (id: string) => Promise<VaultPayload>;
+    saveRdp: (conn: Omit<RdpConnection, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) => Promise<VaultPayload>;
+    deleteRdp: (id: string) => Promise<VaultPayload>;
     saveSecret: (item: Omit<SecretItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }) => Promise<VaultPayload>;
     deleteSecret: (id: string) => Promise<VaultPayload>;
     saveTunnel: (tunnel: SshTunnel) => Promise<VaultPayload>;
@@ -196,6 +206,10 @@ export interface OmniTermAPI {
     stop: (tunnelId: string) => Promise<TunnelRuntimeStatus>;
     listStatus: () => Promise<TunnelRuntimeStatus[]>;
     onStatus: (cb: (status: TunnelRuntimeStatus) => void) => () => void;
+  };
+  rdp: {
+    createTicket: (connectionId: string) => Promise<RdpLaunchTicket>;
+    getWasmBytes: () => Promise<Uint8Array>;
   };
   settings: {
     get: () => Promise<AppSettings>;

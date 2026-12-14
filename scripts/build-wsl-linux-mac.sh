@@ -6,16 +6,20 @@ WORK="/tmp/omniterm-wsl-build"
 
 mkdir -p "$WORK"
 cp "$SRC/package.json" "$SRC/package-lock.json" "$SRC/electron-builder.yml" "$WORK/"
-rm -rf "$WORK/build" "$WORK/dist" "$WORK/dist-electron"
+rm -rf "$WORK/build" "$WORK/dist" "$WORK/dist-electron" "$WORK/release"
 cp -r "$SRC/build" "$SRC/dist" "$SRC/dist-electron" "$WORK/"
 
 cd "$WORK"
 export NODE_OPTIONS="--use-system-ca"
 export CSC_IDENTITY_AUTO_DISCOVERY=false
 
-if [ ! -d "$WORK/node_modules/electron-builder" ]; then
-  echo "===> Installing Linux dependencies in WSL..."
+LOCK_HASH=$(sha256sum package-lock.json | awk '{print $1}')
+PREV_HASH=$(cat "$WORK/.lock-hash" 2>/dev/null || true)
+
+if [ ! -d "$WORK/node_modules/electron-builder" ] || [ "$LOCK_HASH" != "$PREV_HASH" ]; then
+  echo "===> Installing Linux dependencies in WSL (package-lock changed)..."
   npm ci --no-audit --no-fund
+  echo "$LOCK_HASH" > "$WORK/.lock-hash"
 fi
 
 echo "===> Building Linux AppImage and DEB..."

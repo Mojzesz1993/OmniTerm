@@ -27,6 +27,9 @@ Wieloplatformowy emulator terminala z ujednoliconą warstwą powłoki, pełnym k
   - Hasło główne (Master Password), zerowanie klucza w pamięci (`Buffer.fill(0)`), auto-blokada, auto-czyszczenie schowka, opcjonalne odblokowanie przez pęk kluczy systemu, eksport/import kopii `.vault` oraz własna ścieżka pliku sejfu (np. OneDrive / Syncthing).
 - **SSH, SFTP i Tunele**:
   - Hasło, klucz prywatny (+ passphrase), **Jump Host / Bastion**, weryfikacja klucza hosta **TOFU**, import z `~/.ssh/config`, tunele Local (`-L`) i Remote (`-R`).
+- **Wbudowany Pulpit Zdalny RDP w karcie (`IronRDP WASM`)**:
+  - Sesje RDP uruchamiane bezpośrednio w karcie OmniTerm (również w split-screen obok PowerShell/SSH) z obsługą **NLA / CredSSP + TLS**, klawiatury PS/2, myszy, schowka, `Ctrl+Alt+Del`, dynamicznego skalowania oraz opcjonalnego tunelowania przez **SSH Bastion**.
+  - Dane połączeń RDP (host, port, domena, login, hasło) są szyfrowane w tym samym sejfie AES-256-GCM.
 - **Historia wykonywanych komend i Logi aplikacji**:
   - Historia z oznaczeniem źródła (`Terminal`, `AI`, `Snippet`, `Files`), przypinaniem ulubionych komend, filtrami i eksportem.
   - Logi aplikacji na żywo (`INFO` / `WARN` / `ERROR` z podziałem na moduły), rotowany plik `logs/omniterm.log` i eksport.

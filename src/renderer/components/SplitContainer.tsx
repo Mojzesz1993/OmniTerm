@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import type { SplitNode } from '../../shared/types';
 import { useAppStore } from '../store/useAppStore';
 import { TerminalPane } from './TerminalPane';
+import { RdpPane } from './RdpPane';
 
 interface SplitContainerProps {
   tabId: string;
@@ -23,6 +24,17 @@ export const SplitContainer: React.FC<SplitContainerProps> = ({
   const [dragging, setDragging] = useState(false);
 
   if (node.type === 'leaf') {
+    if (node.kind === 'rdp') {
+      return (
+        <RdpPane
+          tabId={tabId}
+          leaf={node}
+          isActive={node.paneId === activePaneId}
+          isMultiPane={isMultiPane}
+          tabVisible={tabVisible}
+        />
+      );
+    }
     return (
       <TerminalPane
         tabId={tabId}
